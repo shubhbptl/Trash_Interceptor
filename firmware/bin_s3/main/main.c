@@ -8,12 +8,13 @@
 // USE_CAMERA 0 = send fake 8 KB frames (test the Wi-Fi link first)
 // USE_CAMERA 1 = send real QVGA JPEG frames from the camera
 
-#define USE_CAMERA   0
+#define USE_CAMERA   1
 
 #define AP_SSID      "trashbin"
 #define AP_PASS      "trashbin123"   // at least 8 characters
 #define AP_CHANNEL   6               // the ESP-NOW bridge must use the same channel
 #define UDP_PORT     5005
+#define MAC_PORT     5006 
 #define CHUNK        1400            // payload bytes per UDP packet (fits one Wi-Fi frame)
 
 #include <string.h>
@@ -61,6 +62,16 @@ static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     }
 }
 
+static void ip_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    ip_event_assigned_ip_to_client_t *e = data;
+    mac_addr.sin_family = AF_INET;
+    mac_addr.sin_port = htons(MAC_PORT);
+    mac_addr.sin_addr.s_addr = e->ip.addr;
+    have_mac = true;
+    ESP_LOGI(TAG, "Mac joined as " IPSTR ", streaming to port %d", IP2STR(&e->ip), MAC_PORT);
+}
+
 static void wifi_init_ap(void)
 {
     ESP_ERROR_CHECK(esp_netif_init());
@@ -71,6 +82,8 @@ static void wifi_init_ap(void)
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID,
                                                         &wifi_event, NULL, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_ASSIGNED_IP_TO_CLIENT,
+                                                    &ip_event, NULL, NULL));
 
     wifi_config_t ap = { 0 };
     strcpy((char *)ap.ap.ssid, AP_SSID);
@@ -79,6 +92,8 @@ static void wifi_init_ap(void)
     ap.ap.channel = AP_CHANNEL;
     ap.ap.max_connection = 1;               // only the Mac
     ap.ap.authmode = WIFI_AUTH_WPA2_PSK;
+    ap.ap.beacon_interval = 60;   // ms between beacons (the minimum allowed)
+    ap.ap.dtim_period = 1;         // release held packets at every beacon, not every 2nd
 
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
@@ -102,14 +117,14 @@ static esp_err_t camera_init(void)
         .pin_d3 = 10, .pin_d2 = 8,  .pin_d1 = 9,  .pin_d0 = 11,
         .pin_vsync = 6, .pin_href = 7, .pin_pclk = 13,
 
-        .xclk_freq_hz = 20000000,          // try raising later and watch the fps log
+        .xclk_freq_hz = 26000000,          // try raising later and watch the fps log
         .ledc_timer = LEDC_TIMER_0,
         .ledc_channel = LEDC_CHANNEL_0,
 
         .pixel_format = PIXFORMAT_JPEG,
         .frame_size = FRAMESIZE_QVGA,      // 320 x 240
-        .jpeg_quality = 12,                // higher number = smaller frames
-        .fb_count = 2,
+        .jpeg_quality = 20,                // higher number = smaller frames
+        .fb_count = 3,
         .fb_location = CAMERA_FB_IN_PSRAM, // try CAMERA_FB_IN_DRAM once everything works
         .grab_mode = CAMERA_GRAB_LATEST,   // never send a stale frame
     };
@@ -121,6 +136,7 @@ static esp_err_t camera_init(void)
     sensor_t *s = esp_camera_sensor_get();
     if (s) {
         s->set_exposure_ctrl(s, 1);        // auto exposure on for now; go manual later for less blur
+        s->set_aec2(s, 0);
     }
     return ESP_OK;
 }

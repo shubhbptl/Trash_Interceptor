@@ -9,5 +9,20 @@
         "IDF_PYTHON_ENV_PATH": "/Users/shubh/.espressif/tools/python/v6.1/venv",
         "ESP_ROM_ELF_DIR": "/Users/shubh/.espressif/tools/esp-rom-elfs/20241011/",
         "PATH": "/Users/shubh/.espressif/tools/python/v6.1/venv/bin:/Users/shubh/.espressif/tools/ninja/1.12.1:/Users/shubh/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin:/Users/shubh/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/bin:/Users/shubh/.espressif/tools/esp32ulp-elf/2.38_20240113/esp32ulp-elf/bin:/Users/shubh/.espressif/tools/shims/v6.1:${env:PATH}"
-    }
+    },
+    "python-envs.defaultEnvManager": "ms-python.python:conda",
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "python-envs.pythonProjects": [],
+    "idf.currentSetup": "/Users/shubh/.espressif/v6.1/esp-idf",
+    "idf.port": "/dev/tty.usbmodem5D010269441",
+    "idf.openOcdConfigs": [
+        "board/esp32s3-builtin.cfg"
+    ],
+    "idf.customExtraVars": {},
+    "clangd.path": "/Users/shubh/.espressif/tools/esp-clangd/esp-21.1.3_20260408/esp-clangd/bin/clangd",
+    "clangd.arguments": [
+      "--background-index",
+      "--query-driver=**",
+      "--compile-commands-dir=/Users/shubh/Trash_Interceptor/build"
+    ]
 }
